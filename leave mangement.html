@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leave Management System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #45a049;
+    }
+    .balance, .applied-leaves {
+      margin-top: 20px;
+    }
+    .leave-item {
+      background: #f9f9f9;
+      padding: 10px;
+      margin: 5px 0;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Leave Management System</h1>
+
+  <label>Username:</label>
+  <input type="text" id="username" placeholder="Enter username">
+
+  <label>Leave Type:</label>
+  <select id="leaveType">
+    <option value="casualLeave">Casual Leave</option>
+    <option value="medicalLeave">Medical Leave</option>
+  </select>
+
+  <label>Number of Days:</label>
+  <input type="number" id="leaveDays" min="1">
+
+  <label>Reason:</label>
+  <input type="text" id="leaveReason" placeholder="Reason for leave">
+
+  <button onclick="applyLeave()">Apply Leave</button>
+
+  <div class="balance">
+    <h3>Leave Balance</h3>
+    <p>Casual Leave: <span id="casualBalance"></span></p>
+    <p>Medical Leave: <span id="medicalBalance"></span></p>
+    <button onclick="showBalance()">Refresh Balance</button>
+  </div>
+
+  <div class="applied-leaves">
+    <h3>Applied Leaves</h3>
+    <div id="leaveList"></div>
+    <button onclick="showAppliedLeaves()">Show Applied Leaves</button>
+  </div>
+</div>
+
+<script>
+  // Initialize localStorage if empty
+  if(!localStorage.getItem('leaveData')){
+    localStorage.setItem('leaveData', JSON.stringify({}));
+  }
+
+  function applyLeave(){
+    const username = document.getElementById('username').value.trim();
+    const type = document.getElementById('leaveType').value;
+    const days = parseInt(document.getElementById('leaveDays').value);
+    const reason = document.getElementById('leaveReason').value.trim();
+
+    if(!username || !days || !reason){
+      alert("Please fill all fields!");
+      return;
+    }
+
+    const data = JSON.parse(localStorage.getItem('leaveData'));
+
+    // If user doesn't exist, create new with default leave balances
+    if(!data[username]){
+      data[username] = {
+        casualLeave: 10,
+        medicalLeave: 5,
+        appliedLeaves: []
+      };
+    }
+
+    const user = data[username];
+
+    if(type === 'casualLeave' && user.casualLeave >= days){
+      user.casualLeave -= days;
+    } else if(type === 'medicalLeave' && user.medicalLeave >= days){
+      user.medicalLeave -= days;
+    } else {
+      alert("Insufficient leave balance!");
+      return;
+    }
+
+    user.appliedLeaves.push({
+      type,
+      days,
+      reason,
+      date: new Date().toLocaleDateString()
+    });
+
+    localStorage.setItem('leaveData', JSON.stringify(data));
+    alert("Leave applied successfully!");
+    showBalance();
+    showAppliedLeaves();
+  }
+
+  function showBalance(){
+    const username = document.getElementById('username').value.trim();
+    const data = JSON.parse(localStorage.getItem('leaveData'));
+    if(!data[username]){
+      document.getElementById('casualBalance').innerText = '-';
+      document.getElementById('medicalBalance').innerText = '-';
+      return;
+    }
+    document.getElementById('casualBalance').innerText = data[username].casualLeave;
+    document.getElementById('medicalBalance').innerText = data[username].medicalLeave;
+  }
+
+  function showAppliedLeaves(){
+    const username = document.getElementById('username').value.trim();
+    const data = JSON.parse(localStorage.getItem('leaveData'));
+    const leaveList = document.getElementById('leaveList');
+    leaveList.innerHTML = '';
+
+    if(!data[username] || data[username].appliedLeaves.length === 0){
+      leaveList.innerHTML = '<p>No leaves applied yet.</p>';
+      return;
+    }
+
+    data[username].appliedLeaves.forEach(l => {
+      const div = document.createElement('div');
+      div.classList.add('leave-item');
+      div.innerHTML = `<strong>${l.type}</strong> - ${l.days} day(s)<br>Reason: ${l.reason}<br>Date: ${l.date}`;
+      leaveList.appendChild(div);
+    });
+  }
+
+  // Auto-refresh balance & applied leaves on page load
+  window.onload = function(){
+    showBalance();
+    showAppliedLeaves();
+  }
+</script>
+
+</body>
+</html>
